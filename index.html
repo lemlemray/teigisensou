@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>定義戦争 ― 定義で戦う、二人の知性の対決</title>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>if(typeof mqtt==='undefined'){document.write('<script src="https:\/\/cdn.jsdelivr.net\/npm\/mqtt@5.10.1\/dist\/mqtt.min.js"><\/script>');}</script>
+<style>
+  :root{
+    --ink:#23202b; --paper:#f6f1e7; --paper2:#efe7d6; --accent:#9c2b2e; --accent2:#1f4e5f;
+    --gold:#b98a2f; --mut:#7a7263; --line:#d8cdb4; --card:#fffdf7;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:"Hiragino Mincho ProN","Yu Mincho",YuMincho,serif;
+    background:var(--paper); color:var(--ink);
+    background-image:radial-gradient(ellipse at 50% -10%, #fffdf4 0%, var(--paper) 55%, var(--paper2) 100%);
+    min-height:100vh;
+  }
+  .wrap{max-width:560px; margin:0 auto; padding:20px 16px 48px;}
+  .scr{display:none;}
+  .scr.on{display:block; animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  h1.title{
+    font-size:52px; letter-spacing:.18em; text-align:center; margin:26px 0 2px; font-weight:700;
+  }
+  .subtitle{text-align:center; color:var(--mut); font-size:14px; letter-spacing:.28em; margin-bottom:22px;}
+  .rule-box{
+    border:1px solid var(--line); background:var(--card); border-radius:10px;
+    padding:14px 16px; font-size:14px; line-height:1.9; margin:0 0 18px;
+  }
+  .rule-box b{color:var(--accent);}
+  label.lab{display:block; font-size:13px; color:var(--mut); letter-spacing:.12em; margin:14px 0 6px;}
+  input[type=text], textarea{
+    width:100%; font-family:inherit; font-size:17px; color:var(--ink);
+    background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px;
+  }
+  textarea{min-height:96px; line-height:1.7; resize:vertical;}
+  input[type=text]:focus, textarea:focus{outline:2px solid #cdbd8f; border-color:#cdbd8f;}
+  .btn{
+    display:block; width:100%; margin:12px 0 0; padding:15px 12px; border:none; border-radius:10px;
+    font-family:inherit; font-size:17px; letter-spacing:.14em; cursor:pointer; font-weight:700;
+    background:var(--ink); color:var(--paper);
+  }
+  .btn:active{transform:scale(.99);}
+  .btn.red{background:var(--accent); color:#fff;}
+  .btn.blue{background:var(--accent2); color:#fff;}
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--ink);}
+  .btn:disabled{opacity:.45; cursor:default;}
+  .btn.small{padding:10px; font-size:14px;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px;}
+  .chip{
+    border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px 14px;
+    font-family:inherit; font-size:15px; cursor:pointer;
+  }
+  .chip.sel{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700;}
+  .code-big{
+    text-align:center; font-size:44px; letter-spacing:.35em; font-weight:700; margin:10px 0 2px;
+    font-family:"Hiragino Kaku Gothic ProN",sans-serif;
+  }
+  .center{text-align:center;}
+  .mut{color:var(--mut); font-size:13px; line-height:1.8;}
+  .err{color:var(--accent); font-size:14px; min-height:20px; margin-top:8px; text-align:center;}
+  .topline{
+    display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+    border-bottom:2px solid var(--ink); padding-bottom:8px; margin-bottom:12px;
+  }
+  .stage-name{font-size:14px; letter-spacing:.2em; color:var(--accent); font-weight:700;}
+  .timer{font-family:"Hiragino Kaku Gothic ProN",sans-serif; font-size:20px; font-weight:700;}
+  .timer.low{color:var(--accent);}
+  .word-hero{text-align:center; margin:8px 0 14px;}
+  .word-hero .w{font-size:44px; font-weight:700; letter-spacing:.3em;}
+  .word-hero .lab2{font-size:12px; color:var(--mut); letter-spacing:.3em;}
+  .ctx{
+    border:1px solid var(--line); border-left:5px solid var(--gold); background:var(--card);
+    border-radius:8px; padding:12px 14px; margin:0 0 12px; font-size:15px; line-height:1.85;
+  }
+  .ctx .who{font-size:12px; color:var(--mut); letter-spacing:.15em; display:block; margin-bottom:2px;}
+  .ctx.attack{border-left-color:var(--accent);}
+  .ctx.mine{border-left-color:var(--accent2);}
+  .wait-note{
+    display:none; text-align:center; color:var(--mut); font-size:14px; margin-top:12px;
+  }
+  .vs-row{display:flex; gap:10px;}
+  .vs-row .btn{margin-top:0;}
+  .banner{
+    text-align:center; border:2px solid var(--ink); border-radius:12px; background:var(--card);
+    padding:20px 14px; margin:6px 0 16px;
+  }
+  .banner .win{font-size:30px; font-weight:700; letter-spacing:.1em;}
+  .banner .sub{color:var(--mut); font-size:13px; margin-top:6px; line-height:1.8;}
+  .tally{text-align:center; font-size:15px; margin:0 0 14px; letter-spacing:.08em;}
+  .hist{margin:0 0 18px;}
+  .hist h3{font-size:17px; margin:18px 0 8px; border-bottom:1px solid var(--line); padding-bottom:4px;}
+  .hist .step{font-size:14.5px; line-height:1.85; margin:0 0 8px; padding:10px 12px; background:var(--card); border:1px solid var(--line); border-radius:8px;}
+  .hist .step .k{font-size:11.5px; color:var(--accent); letter-spacing:.15em; display:block;}
+  .hist .step.counter .k{color:var(--gold);}
+  .opp-line{font-size:13px; color:var(--mut); text-align:center; margin-top:10px; min-height:18px;}
+  .opp-line .off{color:var(--accent);}
+  .foot{text-align:center; color:var(--mut); font-size:12px; margin-top:28px; letter-spacing:.15em;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ホーム -->
+  <section id="scr-home" class="scr on">
+    <h1 class="title">定義戦争</h1>
+    <div class="subtitle">テ イ ギ セ ン ソ ウ</div>
+    <div class="rule-box">
+      言葉を一つ、<b>一文で定義</b>する。相手はその定義を壊す<b>反例</b>を出す。
+      定義した側は反例を受けて<b>定義を書き直す</b>。三度の攻撃に耐え、
+      最後まで立っていた定義の勝ち。武器は言葉だけ。
+    </div>
+    <label class="lab">あなたの名前</label>
+    <input type="text" id="in-name" maxlength="12" placeholder="例：こいし">
+    <button class="btn red" id="btn-create">部屋を作る</button>
+    <button class="btn blue" id="btn-to-join">部屋に入る</button>
+    <div class="err" id="home-err"></div>
+    <div class="foot">スマホ2台で遊ぶ対戦ゲームです</div>
+  </section>
+
+  <!-- 部屋コード入力（参加） -->
+  <section id="scr-join" class="scr">
+    <h1 class="title" style="font-size:34px;">部屋に入る</h1>
+    <div class="subtitle">ア イ コ ト バ ハ ゴ モ ジ</div>
+    <label class="lab">部屋コード（5文字）</label>
+    <input type="text" id="in-code" maxlength="5" placeholder="ABCDE" style="text-transform:uppercase; letter-spacing:.3em; text-align:center; font-size:22px;">
+    <button class="btn blue" id="btn-join">入る</button>
+    <button class="btn ghost" id="btn-join-back">もどる</button>
+    <div class="err" id="join-err"></div>
+  </section>
+
+  <!-- 待機（ホスト：コード表示／ゲスト：接続中） -->
+  <section id="scr-wait" class="scr">
+    <h1 class="title" style="font-size:34px;">対戦相手を待つ</h1>
+    <div class="subtitle">コ ー ド ヲ ツ タ エ テ</div>
+    <div class="code-big" id="wait-code">-----</div>
+    <p class="center mut">相手のスマホでこのコードを入れると、対戦が始まります。</p>
+    <div class="opp-line" id="wait-note">接続しています…</div>
+    <button class="btn ghost" id="btn-wait-quit">やめる</button>
+  </section>
+
+  <!-- お題えらび（ホスト） -->
+  <section id="scr-word" class="scr">
+    <h1 class="title" style="font-size:34px;">お題を選ぶ</h1>
+    <div class="subtitle">ナ ニ ヲ テ イ ギ ス ル</div>
+    <div class="chips" id="word-chips"></div>
+    <label class="lab">自由に書く（選んだチップより優先されます）</label>
+    <input type="text" id="in-word" maxlength="10" placeholder="例：同士">
+    <button class="btn red" id="btn-start">この言葉で戦う</button>
+    <div class="opp-line" id="word-opp"></div>
+    <div class="err" id="word-err"></div>
+  </section>
+
+  <!-- 対戦ステージ（定義／反例／改訂を兼ねる） -->
+  <section id="scr-stage" class="scr">
+    <div class="topline">
+      <span class="stage-name" id="st-stage">定義</span>
+      <span class="timer" id="st-timer">2:00</span>
+    </div>
+    <div class="word-hero">
+      <div class="lab2">お題</div>
+      <div class="w" id="st-word">愛</div>
+    </div>
+    <div id="st-ctx"></div>
+    <label class="lab" id="st-prompt">この言葉を、一文で定義してください</label>
+    <textarea id="st-text" maxlength="200" placeholder="一文で。短く、強く。"></textarea>
+    <button class="btn red" id="btn-submit">提出する</button>
+    <div class="wait-note" id="st-wait">提出しました。相手を待っています…</div>
+    <div class="opp-line" id="st-opp"></div>
+  </section>
+
+  <!-- 判定 -->
+  <section id="scr-vote" class="scr">
+    <h1 class="title" style="font-size:34px;">判定</h1>
+    <div class="subtitle">ド チ ラ ノ テ イ ギ ガ ノ コ ッ タ</div>
+    <div id="vote-ctx"></div>
+    <p class="center mut">三度の攻撃を受けたあとの、両者の最終定義です。<br>どちらの定義が立っていたと思いますか。正直に。</p>
+    <div class="vs-row">
+      <button class="btn red" id="btn-vote-me">自分の勝ち</button>
+      <button class="btn blue" id="btn-vote-opp">相手の勝ち</button>
+    </div>
+    <button class="btn ghost" id="btn-vote-draw">引き分け</button>
+    <div class="wait-note" id="vote-wait">判定しました。相手の判定を待っています…</div>
+    <div class="opp-line" id="vote-opp"></div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="scr-result" class="scr">
+    <h1 class="title" style="font-size:34px;">結果</h1>
+    <div class="subtitle">テ イ ギ ノ タ ン ジ ョ ウ</div>
+    <div class="banner">
+      <div class="win" id="res-win">―</div>
+      <div class="sub" id="res-sub"></div>
+    </div>
+    <div class="tally" id="res-tally"></div>
+    <div class="hist" id="res-hist"></div>
+    <button class="btn red" id="btn-next" style="display:none;">次の勝負へ（お題を選ぶ）</button>
+    <div class="opp-line" id="res-note"></div>
+    <button class="btn ghost" id="btn-home">ホームへもどる</button>
+  </section>
+
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const WORDS = ['愛','嘘','家','美','自由','時間','同士','死','正義','夢','言葉','幸福','運命','心'];
+const STAGES = ['def','c1','r1','c2','r2','c3','r3'];
+const STAGE_SECONDS = 120;
+
+const S = {
+  uid: 'u' + Math.random().toString(36).slice(2, 10),
+  name: '', role: null, code: null, topic: null,
+  game: 0, word: '', stage: null, subs: {}, votes: {},
+  winsMe: 0, winsOpp: 0, draws: 0, resultDoneForGame: 0,
+  oppName: '', lastOppSeen: 0, lobbyGot: false,
+  deadline: 0, timerInt: null, submitted: false
+};
+let client = null;
+
+function show(id){
+  document.querySelectorAll('.scr').forEach(e => e.classList.toggle('on', e.id === id));
+}
+function genCode(){
+  const cs = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 5; i++) s += cs[Math.floor(Math.random() * cs.length)];
+  return s;
+}
+function myName(){ return S.name || 'あなた'; }
+function oppName(){ return S.oppName || '相手'; }
+
+function send(obj){
+  if (!client || !S.topic) return;
+  client.publish(S.topic, JSON.stringify(Object.assign({uid: S.uid}, obj)), {qos: 1});
+}
+function sendLobby(){
+  if (!client || !S.topic) return;
+  client.publish(S.topic, JSON.stringify({uid: S.uid, t: 'lobby', name: S.name}), {qos: 1, retain: true});
+}
+function clearLobby(){
+  if (!client || !S.topic) return;
+  client.publish(S.topic, '', {qos: 1, retain: true});
+}
+
+function connect(code, asHost, onReady){
+  if (typeof mqtt === 'undefined'){
+    throw new Error('通信の読み込みに失敗しました。電波の良い場所で開き直してください。');
+  }
+  S.code = code;
+  S.topic = 'shimazu/teigisensou/v1/' + code;
+  S.role = asHost ? 'host' : 'guest';
+  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+    clientId: 'tw_' + S.uid + Math.random().toString(36).slice(2, 6),
+    reconnectPeriod: 2500, connectTimeout: 20000, keepalive: 30
+  });
+  client.on('connect', () => {
+    client.subscribe(S.topic, {qos: 1});
+    if (asHost) sendLobby();
+    onReady && onReady();
+  });
+  client.on('message', (topic, payload) => {
+    let m;
+    try { m = JSON.parse(payload.toString()); } catch (e) { return; }
+    if (!m || m.uid === S.uid) return;
+    onMessage(m);
+  });
+  client.on('error', () => {});
+}
+
+function onMessage(m){
+  if (m.t === 'ping'){ S.lastOppSeen = Date.now(); if (m.name) S.oppName = m.name; updateOppUI(); return; }
+  if (m.t === 'bye'){ S.lastOppSeen = 0; updateOppUI(true); return; }
+  if (m.t === 'lobby' && S.role === 'guest'){
+    if (m.name) S.oppName = m.name;
+    if (!S.lobbyGot){
+      S.lobbyGot = true;
+      send({t: 'join', name: S.name});
+      $('wait-note').textContent = '部屋が見つかりました。ホストの開始を待っています…';
+    }
+    return;
+  }
+  if (m.t === 'join' && S.role === 'host'){
+    S.oppName = m.name || '相手';
+    S.lastOppSeen = Date.now();
+    showWordScreen();
+    return;
+  }
+  if (m.t === 'start'){
+    initGame(m.game || 1, m.word || '愛', m.ts || Date.now());
+    return;
+  }
+  if (m.t === 'sub'){
+    if (m.game !== S.game) return;
+    const st = m.stage;
+    if (!S.subs[st]) S.subs[st] = {};
+    if (S.subs[st].opp !== undefined) return;
+    S.subs[st].opp = m.text || '';
+    S.lastOppSeen = Date.now();
+    maybeAdvance();
+    return;
+  }
+  if (m.t === 'vote'){
+    if (m.game !== S.game) return;
+    if (S.votes.opp !== undefined) return;
+    S.votes.opp = m.choice;
+    maybeResult();
+    return;
+  }
+}
+
+function updateOppUI(gone){
+  const t = gone ? '相手の接続が切れました' :
+    (S.oppName ? '相手：' + S.oppName : '');
+  ['st-opp','vote-opp','word-opp'].forEach(id => { const e = $(id); if (e) e.textContent = t; });
+}
+
+/* ---------- ゲーム進行 ---------- */
+function initGame(game, word, ts){
+  S.game = game; S.word = word;
+  S.subs = {}; S.votes = {}; S.submitted = false;
+  enterStage('def', ts);
+}
+function latestDef(who){
+  const order = ['r3','r2','r1','def'];
+  for (const st of order){
+    if (S.subs[st] && S.subs[st][who] !== undefined) return S.subs[st][who];
+  }
+  return '';
+}
+function stageMeta(st){
+  if (st === 'def') return {name: '定義', prompt: 'この言葉を、一文で定義してください'};
+  const n = st.slice(1);
+  if (st[0] === 'c') return {name: '反例　第' + n + '撃', prompt: '相手の定義を壊す反例を、一つ書いてください'};
+  return {name: '改訂　第' + n + '稿', prompt: '反例を受けて、あなたの定義を書き直してください'};
+}
+function ctxBlock(who, text, cls){
+  const d = document.createElement('div');
+  d.className = 'ctx ' + (cls || '');
+  const s = document.createElement('span');
+  s.className = 'who'; s.textContent = who;
+  d.appendChild(s);
+  d.appendChild(document.createTextNode(text));
+  return d;
+}
+function enterStage(st, ts){
+  S.stage = st; S.submitted = false;
+  const meta = stageMeta(st);
+  $('st-stage').textContent = meta.name;
+  $('st-word').textContent = S.word;
+  $('st-prompt').textContent = meta.prompt;
+  const ctx = $('st-ctx');
+  ctx.innerHTML = '';
+  if (st[0] === 'c'){
+    ctx.appendChild(ctxBlock(oppName() + ' の定義（現在）', latestDef('opp'), 'mine'));
+  } else if (st[0] === 'r'){
+    ctx.appendChild(ctxBlock('あなたの定義（現在）', latestDef('me'), 'mine'));
+    const cst = 'c' + st.slice(1);
+    const atk = (S.subs[cst] && S.subs[cst].opp) || '';
+    ctx.appendChild(ctxBlock(oppName() + ' の反例', atk, 'attack'));
+  }
+  $('st-text').value = '';
+  $('st-text').disabled = false;
+  $('btn-submit').disabled = false;
+  $('st-wait').style.display = 'none';
+  updateOppUI();
+  show('scr-stage');
+  startTimer(ts || Date.now());
+}
+function startTimer(ts){
+  stopTimer();
+  S.deadline = ts + STAGE_SECONDS * 1000;
+  S.timerInt = setInterval(tickTimer, 500);
+  tickTimer();
+}
+function stopTimer(){
+  if (S.timerInt){ clearInterval(S.timerInt); S.timerInt = null; }
+}
+function tickTimer(){
+  const left = Math.max(0, Math.round((S.deadline - Date.now()) / 1000));
+  const el = $('st-timer');
+  el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  el.classList.toggle('low', left <= 15);
+  if (left <= 0 && !S.submitted && S.stage && STAGES.includes(S.stage)){
+    doSubmit(true);
+  }
+}
+function doSubmit(auto){
+  if (S.submitted || !S.stage) return;
+  let text = $('st-text').value.trim();
+  if (!text) text = auto ? '（時間切れ）' : '（無回答）';
+  S.submitted = true;
+  if (!S.subs[S.stage]) S.subs[S.stage] = {};
+  S.subs[S.stage].me = text;
+  send({t: 'sub', game: S.game, stage: S.stage, text});
+  $('st-text').disabled = true;
+  $('btn-submit').disabled = true;
+  $('st-wait').style.display = 'block';
+  maybeAdvance();
+}
+function maybeAdvance(){
+  if (!S.stage || !STAGES.includes(S.stage)) return;
+  const cur = S.subs[S.stage];
+  if (!cur || cur.me === undefined || cur.opp === undefined) return;
+  stopTimer();
+  const idx = STAGES.indexOf(S.stage);
+  if (idx + 1 < STAGES.length){
+    enterStage(STAGES[idx + 1], Date.now());
+  } else {
+    enterVote();
+  }
+}
+/* ---------- 判定と結果 ---------- */
+function enterVote(){
+  S.stage = 'vote';
+  const ctx = $('vote-ctx');
+  ctx.innerHTML = '';
+  ctx.appendChild(ctxBlock('あなたの最終定義', latestDef('me'), 'mine'));
+  ctx.appendChild(ctxBlock(oppName() + ' の最終定義', latestDef('opp'), ''));
+  $('vote-wait').style.display = 'none';
+  ['btn-vote-me','btn-vote-opp','btn-vote-draw'].forEach(id => { $(id).disabled = false; });
+  updateOppUI();
+  show('scr-vote');
+}
+function doVote(choice){
+  if (S.votes.me !== undefined) return;
+  S.votes.me = choice;
+  send({t: 'vote', game: S.game, choice});
+  ['btn-vote-me','btn-vote-opp','btn-vote-draw'].forEach(id => { $(id).disabled = true; });
+  $('vote-wait').style.display = 'block';
+  maybeResult();
+}
+function resolveVote(v, voterIsMe){
+  if (v === 'draw') return 'draw';
+  if (voterIsMe) return v === 'me' ? S.uid : 'OPP';
+  return v === 'me' ? 'OPP' : S.uid;
+}
+function maybeResult(){
+  if (S.votes.me === undefined || S.votes.opp === undefined) return;
+  if (S.resultDoneForGame === S.game) return;
+  S.resultDoneForGame = S.game;
+  stopTimer();
+  const a = resolveVote(S.votes.me, true);
+  const b = resolveVote(S.votes.opp, false);
+  let winner;
+  if (a === b) winner = a; else winner = 'split';
+  if (winner === S.uid) S.winsMe++;
+  else if (winner === 'OPP') S.winsOpp++;
+  else if (winner === 'draw') S.draws++;
+  S.stage = 'result';
+  const win = $('res-win'), sub = $('res-sub');
+  if (winner === S.uid){ win.textContent = myName() + ' の勝ち'; sub.textContent = '二人の判定が一致しました。あなたの定義が、最後まで立っていた。'; }
+  else if (winner === 'OPP'){ win.textContent = oppName() + ' の勝ち'; sub.textContent = '二人の判定が一致しました。相手の定義が、最後まで立っていた。'; }
+  else if (winner === 'draw'){ win.textContent = '引き分け'; sub.textContent = '二人の判定が一致しました。両の定義が、立ったまま終わった。'; }
+  else { win.textContent = '判定は割れた'; sub.textContent = '二人の判定が一致しませんでした。それもまた定義戦争。話し合うか、もう一戦。'; }
+  $('res-tally').textContent = '通算　' + myName() + ' ' + S.winsMe + '勝　／　' + oppName() + ' ' + S.winsOpp + '勝　／　分け ' + S.draws;
+  renderHistory();
+  const isHost = S.role === 'host';
+  $('btn-next').style.display = isHost ? 'block' : 'none';
+  $('res-note').textContent = isHost ? '' : 'ホストが次のお題を選ぶと、次の勝負が始まります。';
+  show('scr-result');
+}
+function histFor(who, label){
+  const box = document.createElement('div');
+  const h = document.createElement('h3');
+  h.textContent = label;
+  box.appendChild(h);
+  const defs = [['def','初稿'],['r1','第2稿'],['r2','第3稿'],['r3','最終稿']];
+  const counters = who === 'me' ? 'opp' : 'me';
+  const seq = [];
+  seq.push({k: '初稿', t: (S.subs.def || {})[who], c: ''});
+  for (let n = 1; n <= 3; n++){
+    seq.push({k: '第' + n + '撃の反例', t: (S.subs['c' + n] || {})[counters], c: 'counter'});
+    seq.push({k: '第' + (n + 1) + '稿', t: (S.subs['r' + n] || {})[who], c: ''});
+  }
+  seq.forEach(s => {
+    if (s.t === undefined) return;
+    const d = document.createElement('div');
+    d.className = 'step ' + s.c;
+    const k = document.createElement('span');
+    k.className = 'k'; k.textContent = s.k;
+    d.appendChild(k);
+    d.appendChild(document.createTextNode(s.t));
+    box.appendChild(d);
+  });
+  return box;
+}
+function renderHistory(){
+  const h = $('res-hist');
+  h.innerHTML = '';
+  h.appendChild(histFor('me', myName() + ' の定義の変遷'));
+  h.appendChild(histFor('opp', oppName() + ' の定義の変遷'));
+}
+
+/* ---------- 画面とボタン ---------- */
+function showWordScreen(){
+  const chips = $('word-chips');
+  chips.innerHTML = '';
+  WORDS.forEach(w => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = w; b.dataset.word = w;
+    b.addEventListener('click', () => {
+      chips.querySelectorAll('.chip').forEach(x => x.classList.toggle('sel', x === b));
+    });
+    chips.appendChild(b);
+  });
+  $('in-word').value = '';
+  $('word-err').textContent = '';
+  updateOppUI();
+  show('scr-word');
+}
+function quitToHome(){
+  try { send({t: 'bye'}); if (S.role === 'host') clearLobby(); } catch (e) {}
+  try { if (client) client.end(true); } catch (e) {}
+  setTimeout(() => location.reload(), 150);
+}
+function readName(){
+  const v = $('in-name').value.trim();
+  if (!v){ $('home-err').textContent = '名前を入れてください。'; return null; }
+  S.name = v;
+  try { localStorage.setItem('tw_name', v); } catch (e) {}
+  return v;
+}
+
+$('btn-create').addEventListener('click', () => {
+  if (!readName()) return;
+  $('home-err').textContent = '';
+  const code = genCode();
+  try {
+    connect(code, true, () => {
+      $('wait-code').textContent = code;
+      $('wait-note').textContent = '接続しました。相手の参加を待っています…';
+      show('scr-wait');
+    });
+  } catch (e) { $('home-err').textContent = e.message; }
+});
+$('btn-to-join').addEventListener('click', () => {
+  if (!readName()) return;
+  $('join-err').textContent = '';
+  show('scr-join');
+});
+$('btn-join-back').addEventListener('click', () => show('scr-home'));
+$('btn-join').addEventListener('click', () => {
+  const code = $('in-code').value.trim().toUpperCase();
+  if (code.length !== 5){ $('join-err').textContent = 'コードは5文字です。'; return; }
+  $('join-err').textContent = '';
+  try {
+    connect(code, false, () => {
+      $('wait-code').textContent = code;
+      $('wait-note').textContent = '部屋を探しています…';
+      show('scr-wait');
+      setTimeout(() => {
+        if (!S.lobbyGot && S.role === 'guest'){
+          $('wait-note').innerHTML = '<span class="off">部屋が見つかりません。コードを確認してください。</span>';
+        }
+      }, 9000);
+    });
+  } catch (e) { $('join-err').textContent = e.message; }
+});
+$('btn-wait-quit').addEventListener('click', quitToHome);
+$('btn-start').addEventListener('click', () => {
+  let word = $('in-word').value.trim();
+  if (!word){
+    const sel = $('word-chips').querySelector('.chip.sel');
+    word = sel ? sel.dataset.word : WORDS[Math.floor(Math.random() * WORDS.length)];
+  }
+  const game = S.game + 1;
+  const ts = Date.now();
+  send({t: 'start', game, word, ts, name: S.name});
+  initGame(game, word, ts);
+});
+$('btn-submit').addEventListener('click', () => doSubmit(false));
+$('btn-vote-me').addEventListener('click', () => doVote('me'));
+$('btn-vote-opp').addEventListener('click', () => doVote('opp'));
+$('btn-vote-draw').addEventListener('click', () => doVote('draw'));
+$('btn-next').addEventListener('click', showWordScreen);
+$('btn-home').addEventListener('click', quitToHome);
+
+try { const n = localStorage.getItem('tw_name'); if (n) $('in-name').value = n; } catch (e) {}
+setInterval(() => { if (client && S.topic) send({t: 'ping', name: S.name}); }, 6000);
+</script>
+</body>
+</html>
